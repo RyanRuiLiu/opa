@@ -1,0 +1,23 @@
+# 平台约定（infra 仓库）：镜像由 CI 构建、按 digest 部署；compose.env 提供 IMAGE，
+# 部署脚本注入 TAG（main@sha256:...）。OPA 无状态，策略随镜像发布，不配置数据卷与备份。
+# 容器日志走主机 journald，不在 compose 里配置 logging。仅接入内部 web 网络供业务服务
+# 查询，不发布端口，不新增 Caddy 站点。
+services:
+  opa:
+    image: ${IMAGE}:${TAG}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

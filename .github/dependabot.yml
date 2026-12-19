@@ -1,0 +1,28 @@
+# Dependabot 依赖更新。共用规则见
+# https://github.com/RyanRuiLiu/.github/blob/main/README.md#依赖更新与发布策略。
+# patch/minor 分组后由 dependabot-auto-merge.yml 在 required checks 全部通过后自动合并；
+# major 与预发布版本由人工审阅。Dockerfile 的 FROM tag 与 digest 由 docker 生态每周更新。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      actions-patch-minor:
+        patterns: ["*"]
+        update-types: ["patch", "minor"]
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      docker-patch-minor:
+        patterns: ["*"]
+        update-types: ["patch", "minor"]

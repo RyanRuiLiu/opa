@@ -1,0 +1,16 @@
+# 版本控制与工具
+.git
+.github
+.zcode
+
+# 非镜像内容
+README.md
+compose.yaml
+.gitignore
+.gitattributes
+.editorconfig
+
+# 本地环境
+.env
+.env.*
+compose.env

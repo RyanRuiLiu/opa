@@ -1,0 +1,63 @@
+name: docker
+
+# OPA 镜像由本仓库 Dockerfile 构建并经共享 docker.yml 推送；策略门禁先于镜像构建。
+# main 分支 push 与手动 workflow_dispatch 走 deploy.yml 调用 infra webhook；PR 只校验不部署。
+# docker / build 是分支保护的 required check：PR 必须始终上报该检查；policy 与
+# docker / build 均须纳入分支保护 required checks。并发取消仅用于 PR 缩短反馈时间；
+# main 分支不得取消。外部 Action 固定到完整提交 SHA，版本以行尾注释标注，由 Dependabot 更新。
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 顶层权限为零：docker job 仅申请 contents: read；deploy 不使用 GITHUB_TOKEN。
+permissions: {}
+
+jobs:
+  policy:
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+        with:
+          version: 1.23.3
+      - run: opa fmt --fail --diff policies
+      - run: opa check --strict policies
+      - run: opa test policies -v
+
+  docker:
+    needs: policy
+    permissions:
+      contents: read
+    uses: RyanRuiLiu/.github/.github/workflows/docker.yml@main
+    with:
+      tags: |
+        type=ref,event=branch
+    secrets:
+      ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+      ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+      ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+      ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
+
+  deploy:
+    needs: docker
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    concurrency:
+      group: deploy-opa
+      cancel-in-progress: false
+    uses: RyanRuiLiu/.github/.github/workflows/deploy.yml@main
+    with:
+      hook: deploy-opa
+      digest: ${{ needs.docker.outputs.digest }}
+    secrets:
+      DEPLOY_WEBHOOK_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
