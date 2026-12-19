@@ -8,25 +8,27 @@ allow if {
 	some permission in input.subject.permissions
 	permission.resource_type == input.resource.type
 	permission.action == input.action
-	device_scope_allows
+	resource_scope_allows
 }
 
-device_scope_allows if {
-	not input.resource.all_devices
-	not input.resource.device_id
+resource_scope_allows if {
+	input.resource.scope == "global"
 }
 
-device_scope_allows if {
-	input.resource.all_devices
-	input.subject.device_scope.all
+resource_scope_allows if {
+	input.resource.scope == "fleet"
+	input.subject.device_scope.all_devices
 }
 
-device_scope_allows if {
-	input.resource.device_id
-	input.subject.device_scope.all
+resource_scope_allows if {
+	input.resource.scope == "device"
+	input.resource.device_id != ""
+	device_in_scope
 }
 
-device_scope_allows if {
+device_in_scope if input.subject.device_scope.all_devices
+
+device_in_scope if {
 	some device_id in input.subject.device_scope.device_ids
 	device_id == input.resource.device_id
 }

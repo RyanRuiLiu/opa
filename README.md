@@ -19,7 +19,7 @@
 - 策略按项目分目录组织，目录与 Rego 包名一致；规则与变量使用 `snake_case`。
 - 每个项目以 `default allow := false` 默认拒绝，对外只暴露 `allow` 布尔决策。
 - 业务服务查询官方 Data API：`POST /v1/data/ntu_shower/authz/allow`，请求体为 `{"input": ...}`。
-- 输入属性使用 `subject`、`resource`、`action`；设备范围与动作权限在同一次判定中生效。
+- 输入属性使用 `subject`、`resource`、`action`；`subject.device_scope` 使用 `{ "all_devices": bool, "device_ids": [...] }`，`resource.scope` 必须为 `global`、`fleet` 或 `device`（`device` 范围必须提供 `device_id`）；缺失或非法范围默认拒绝。
 - 策略变更必须同时更新测试，并通过以下门禁：
 
 ```bash
