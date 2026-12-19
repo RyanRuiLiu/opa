@@ -10,7 +10,8 @@
 | --- | --- |
 | `policies/ntu_shower/authz/policy.rego` | `ntu-shower` 授权策略，包名 `ntu_shower.authz`，唯一决策规则 `allow`，默认拒绝 |
 | `policies/ntu_shower/authz/policy_test.rego` | 策略单元测试，包名 `ntu_shower.authz_test` |
-| `Dockerfile` | 基于官方镜像 `openpolicyagent/opa`（tag 与 digest 固定），将策略复制到 `/policies` |
+| `Dockerfile` | 基于官方镜像 `openpolicyagent/opa`（tag 与 digest 固定），将策略复制到 `/policies`，并加入探测本机 `/health` 的静态健康检查程序 |
+| `healthcheck/` | 无外部依赖的 Go 健康检查程序及测试，供镜像 `HEALTHCHECK` 使用 |
 | `compose.yaml` | 平台标准编排：非 root、只读根文件系统、`cap_drop: ALL`、仅接入 `web` 网络、不发布端口 |
 | `.github/workflows/docker.yml` | `policy` 策略门禁；复用共享构建工作流；`main` 上构建成功后调 `deploy-opa` 钩子 |
 
@@ -36,7 +37,7 @@ opa test policies -v
 | --- | --- |
 | 应用目录 | `/opt/opa` |
 | 内部地址 | `http://opa:8181`（仅 `web` 网络） |
-| 健康检查 | `GET http://opa:8181/health` |
+| 健康检查 | Docker `HEALTHCHECK` 执行 `/healthcheck`，请求 `GET http://127.0.0.1:8181/health` |
 | 备份登记 | 无（无状态，策略随镜像发布） |
 | 部署钩子 | `deploy-opa` |
 
